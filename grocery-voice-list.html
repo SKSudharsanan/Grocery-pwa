@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#7f1d1d" />
+  <title>Voice Grocery List</title>
+  <style>
+    :root {
+      --bg: #fffaf7;
+      --card: #ffffff;
+      --text: #231f20;
+      --muted: #7a6f6f;
+      --accent: #7f1d1d;
+      --accent2: #f3dddd;
+      --border: #eadede;
+      --shadow: 0 16px 35px rgba(45, 20, 20, 0.12);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, #fff1ec, transparent 34%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    }
+
+    .app {
+      width: min(720px, 100%);
+      margin: 0 auto;
+    }
+
+    header {
+      padding: 16px 4px 10px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(30px, 8vw, 46px);
+      line-height: 0.95;
+      letter-spacing: -1.5px;
+    }
+
+    .sub {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.86);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+      margin-top: 16px;
+    }
+
+    .inputRow {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 17px;
+      padding: 15px 14px;
+      font-size: 17px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px rgba(127,29,29,0.08);
+    }
+
+    button {
+      border: 0;
+      border-radius: 17px;
+      background: var(--text);
+      color: white;
+      padding: 0 16px;
+      min-height: 52px;
+      font-size: 16px;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .primary { background: var(--accent); }
+    .soft { background: var(--accent2); color: var(--accent); }
+    .ghost {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .status {
+      min-height: 22px;
+      margin-top: 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .chip {
+      min-height: 38px;
+      border-radius: 999px;
+      padding: 0 12px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-weight: 650;
+    }
+
+    .listHeader {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .listHeader h2 {
+      font-size: 20px;
+      margin: 0;
+    }
+
+    .count {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 10px;
+    }
+
+    li {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      gap: 8px;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 8px;
+    }
+
+    .check {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      background: #fff;
+      color: var(--accent);
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .itemText {
+      font-size: 17px;
+      overflow-wrap: anywhere;
+    }
+
+    li.done .itemText {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .delete {
+      width: 36px;
+      height: 36px;
+      min-height: 36px;
+      border-radius: 12px;
+      padding: 0;
+      background: #fff3f3;
+      color: #a40f0f;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 26px 10px;
+      border: 1px dashed var(--border);
+      border-radius: 18px;
+      background: rgba(255,255,255,0.55);
+    }
+
+    .danger {
+      width: 100%;
+      margin-top: 12px;
+      background: #fff;
+      color: #9b1212;
+      border: 1px solid var(--border);
+    }
+
+    .hint {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+      margin-top: 12px;
+    }
+
+    @media (display-mode: standalone) {
+      body { padding-top: max(24px, env(safe-area-inset-top)); }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Grocery<br>Voice List</h1>
+      <p class="sub">Speak, save, tick off. Everything stays on this phone/browser.</p>
+    </header>
+
+    <section class="card">
+      <div class="inputRow">
+        <input id="itemInput" placeholder="Chicken 1 kg, beans, carrot..." autocomplete="off" />
+        <button class="primary" id="addBtn">Add</button>
+      </div>
+
+      <div class="toolbar">
+        <button class="soft" id="voiceBtn">🎤 Speak</button>
+        <button class="ghost" id="readBtn">🔊 Read list</button>
+      </div>
+
+      <div class="status" id="status"></div>
+
+      <div class="chips" id="chips"></div>
+
+      <p class="hint">
+        Voice tip: say “chicken one kilo, beans, carrot”. To mark an item, say “done chicken”.
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="listHeader">
+        <h2>Today’s List</h2>
+        <span class="count" id="count">0 items</span>
+      </div>
+
+      <ul id="list"></ul>
+      <div class="empty" id="empty">No groceries yet. Add one or press Speak.</div>
+
+      <button class="danger" id="clearDoneBtn">Clear completed</button>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "voice_grocery_list_v1";
+    const commonItems = ["Chicken", "Egg", "Milk", "Onion", "Tomato", "Beans", "Carrot", "Rice", "Curd", "Bread"];
+
+    const itemInput = document.getElementById("itemInput");
+    const addBtn = document.getElementById("addBtn");
+    const voiceBtn = document.getElementById("voiceBtn");
+    const readBtn = document.getElementById("readBtn");
+    const statusEl = document.getElementById("status");
+    const listEl = document.getElementById("list");
+    const emptyEl = document.getElementById("empty");
+    const countEl = document.getElementById("count");
+    const chipsEl = document.getElementById("chips");
+    const clearDoneBtn = document.getElementById("clearDoneBtn");
+
+    let items = loadItems();
+
+    function loadItems() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    function cleanText(text) {
+      return text.trim().replace(/\s+/g, " ");
+    }
+
+    function splitItems(text) {
+      return text
+        .split(/,| and | plus |\n/gi)
+        .map(cleanText)
+        .filter(Boolean);
+    }
+
+    function addItemsFromText(text) {
+      const parts = splitItems(text);
+      if (!parts.length) return;
+
+      parts.forEach(name => {
+        const exists = items.some(i => i.name.toLowerCase() === name.toLowerCase());
+        if (!exists) {
+          items.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), name, done: false });
+        }
+      });
+
+      saveItems();
+      render();
+      itemInput.value = "";
+      setStatus(`Added: ${parts.join(", ")}`);
+    }
+
+    function markDoneByVoice(text) {
+      const target = cleanText(text.replace(/^done\s+/i, ""));
+      if (!target) return false;
+
+      const found = items.find(i => i.name.toLowerCase().includes(target.toLowerCase()));
+      if (found) {
+        found.done = true;
+        saveItems();
+        render();
+        setStatus(`Marked done: ${found.name}`);
+        return true;
+      }
+
+      setStatus(`Could not find: ${target}`);
+      return true;
+    }
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+      setTimeout(() => {
+        if (statusEl.textContent === text) statusEl.textContent = "";
+      }, 4000);
+    }
+
+    function render() {
+      listEl.innerHTML = "";
+      emptyEl.style.display = items.length ? "none" : "block";
+
+      const pending = items.filter(i => !i.done).length;
+      countEl.textContent = `${pending}/${items.length} pending`;
+
+      items.forEach(item => {
+        const li = document.createElement("li");
+        li.className = item.done ? "done" : "";
+
+        const check = document.createElement("button");
+        check.className = "check";
+        check.textContent = item.done ? "✓" : "";
+        check.title = "Mark completed";
+        check.onclick = () => {
+          item.done = !item.done;
+          saveItems();
+          render();
+        };
+
+        const text = document.createElement("div");
+        text.className = "itemText";
+        text.textContent = item.name;
+
+        const del = document.createElement("button");
+        del.className = "delete";
+        del.textContent = "×";
+        del.title = "Delete";
+        del.onclick = () => {
+          items = items.filter(i => i.id !== item.id);
+          saveItems();
+          render();
+        };
+
+        li.append(check, text, del);
+        listEl.appendChild(li);
+      });
+    }
+
+    function renderChips() {
+      commonItems.forEach(item => {
+        const btn = document.createElement("button");
+        btn.className = "chip";
+        btn.textContent = `+ ${item}`;
+        btn.onclick = () => addItemsFromText(item);
+        chipsEl.appendChild(btn);
+      });
+    }
+
+    function readList() {
+      if (!("speechSynthesis" in window)) {
+        setStatus("Read aloud is not supported in this browser.");
+        return;
+      }
+
+      const pending = items.filter(i => !i.done).map(i => i.name);
+      const text = pending.length ? `Your grocery list is: ${pending.join(", ")}` : "Your grocery list is empty.";
+
+      speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-IN";
+      utterance.rate = 0.95;
+      speechSynthesis.speak(utterance);
+    }
+
+    function startVoiceInput() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+      if (!SpeechRecognition) {
+        setStatus("Speech-to-text is not supported here. Try Chrome on Android.");
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-IN";
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        voiceBtn.textContent = "Listening...";
+        setStatus("Listening. Say your groceries.");
+      };
+
+      recognition.onerror = event => {
+        voiceBtn.textContent = "🎤 Speak";
+        setStatus(`Voice error: ${event.error}`);
+      };
+
+      recognition.onend = () => {
+        voiceBtn.textContent = "🎤 Speak";
+      };
+
+      recognition.onresult = event => {
+        const transcript = event.results[0][0].transcript;
+        if (/^done\s+/i.test(transcript)) {
+          markDoneByVoice(transcript);
+        } else {
+          addItemsFromText(transcript);
+        }
+      };
+
+      recognition.start();
+    }
+
+    addBtn.onclick = () => addItemsFromText(itemInput.value);
+    voiceBtn.onclick = startVoiceInput;
+    readBtn.onclick = readList;
+
+    itemInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") addItemsFromText(itemInput.value);
+    });
+
+    clearDoneBtn.onclick = () => {
+      items = items.filter(i => !i.done);
+      saveItems();
+      render();
+    };
+
+    renderChips();
+    render();
+  </script>
+</body>
+</html>
